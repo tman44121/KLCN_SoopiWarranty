@@ -187,7 +187,10 @@ public sealed class AuthService(
             var now = clock.GetUtcNow();
             if (current.TemporarilyLocked(now)) throw new DomainException(ErrorCode.AUTH_TEMPORARILY_LOCKED);
             var displayName = current.Status == AccountStatus.LOCKED ? null : await principals.ActiveNameAsync(current);
-            if (displayName is null) throw new DomainException(ErrorCode.AUTH_ACCOUNT_LOCKED);
+            // Chỉ tới đây khi mật khẩu đã đúng nên hiện lý do khóa không lộ cho người đoán tên đăng nhập.
+            if (displayName is null)
+                throw new DomainException(ErrorCode.AUTH_ACCOUNT_LOCKED,
+                    current.Status == AccountStatus.LOCKED && await principals.LockReasonAsync(current) is { Length: > 0 } reason ? $" Lý do: {reason.TrimEnd('.')}." : "");
             if (customerOnly && current.PrincipalType != PrincipalType.CUSTOMER) throw new DomainException(ErrorCode.ACCESS_DENIED);
             current.RegisterSuccessfulLogin(now);
             await accounts.SaveAsync();
