@@ -118,6 +118,23 @@ public sealed class PrincipalDirectory(Sql sql)
     public async Task<string?> ActiveNameAsync(Account account) =>
         await PrincipalAsync(account) is { Status: "ACTIVE" } principal ? principal.FullName : null;
 
+    /// <summary>Tiền tố GiaTriSau của nhật ký CUSTOMER_ACCOUNT_LOCKED; lý do khóa đứng sau nó.</summary>
+    public const string LockReasonPrefix = "Đã khóa — Lý do: ";
+
+    /// <summary>
+    /// Lý do của lần khóa tài khoản khách gần nhất, đọc từ nhật ký thao tác (tài khoản nhân viên khóa không kèm lý do).
+    /// ponytail: lý do chỉ lưu trong nhật ký; thêm cột LyDoKhoa vào TaiKhoan nếu cần tra nhanh hoặc lưu lâu hơn nhật ký.
+    /// </summary>
+    public async Task<string?> LockReasonAsync(Account account)
+    {
+        if (account.PrincipalType != PrincipalType.CUSTOMER) return null;
+        var after = await sql.FirstOrDefaultAsync(
+            "SELECT TOP 1 n.GiaTriSau FROM NhatKyThaoTac n JOIN KhachHang k ON n.LoaiDoiTuong = 'CUSTOMER' AND n.MaDoiTuong = k.MaKH "
+            + "WHERE k.MaTaiKhoan = ? AND n.HanhDong = 'CUSTOMER_ACCOUNT_LOCKED' ORDER BY n.ThoiGian DESC, n.MaNhatKy DESC",
+            row => row.Str("GiaTriSau"), account.Id);
+        return after is not null && after.StartsWith(LockReasonPrefix, StringComparison.Ordinal) ? after[LockReasonPrefix.Length..].Trim() : null;
+    }
+
     private Task<(string FullName, string Status)?> PrincipalAsync(Account account) =>
         sql.FirstOrDefaultAsync<(string, string)?>(
             account.PrincipalType == PrincipalType.EMPLOYEE

@@ -140,13 +140,17 @@ export default function initialize() {
             ${kv("Thời điểm chẩn đoán", fmt.dateTime(i.inspectedAt))}
             ${kv("Kết quả kiểm tra", i.findings, true)}
             ${i.outOfWarrantyReason ? kv("Lý do ngoài bảo hành", i.outOfWarrantyReason, true) : ""}
-            ${i.proposedFix ? kv("Phương án sửa chữa", i.proposedFix, true) : ""}` : kv("Chẩn đoán", "Chưa chẩn đoán", true)}
+            ${i.proposedFix ? kv("Phương án sửa chữa", i.proposedFix, true) : ""}
+            ${i.reclassNote ? kv("Lý do phân loại lại", i.reclassNote, true) : ""}` : kv("Chẩn đoán", "Chưa chẩn đoán", true)}
           ${quotation ? html`
             ${kv("Báo giá", html`<span class="mono">${quotation.code}</span> · ${fmt.money(quotation.grandTotal)}`)}
-            ${kv("Duyệt / khách xác nhận", html`${fmt.badgeOf(L.QUOTE_APPROVAL, quotation.approval.status)} ${quotation.approval.status === "APPROVED" ? fmt.badgeOf(L.QUOTE_DECISION, quotation.customerDecision.status) : ""}`)}` : ""}
+            ${kv("Duyệt / khách xác nhận", html`${fmt.badgeOf(L.QUOTE_APPROVAL, quotation.approval.status)} ${quotation.approval.status === "APPROVED" ? fmt.badgeOf(L.QUOTE_DECISION, quotation.customerDecision.status) : ""}`)}
+            ${quotation.approval.note ? kv("Ghi chú của điều phối", quotation.approval.note, true) : ""}
+            ${quotation.customerDecision.reason ? kv("Lý do khách từ chối", quotation.customerDecision.reason, true) : ""}` : ""}
           ${issues.length ? kv("Linh kiện xuất kho", html`${issues.map((issue) => html`
             <div><span class="mono">${issue.code}</span> ${fmt.badgeOf(L.STOCK_ISSUE_STATUS, issue.status)}
-              <span class="cell-muted">${issue.lines.map((l) => `${l.sku} × ${l.quantity}`).join(", ")}</span></div>`)}`, true) : ""}
+              <span class="cell-muted">${issue.lines.map((l) => `${l.sku} × ${l.quantity}`).join(", ")}</span>
+              ${issue.rejectedReason ? html`<div class="cell-muted">Lý do từ chối: ${issue.rejectedReason}</div>` : ""}</div>`)}`, true) : ""}
           ${order ? kv("Bắt đầu sửa", order.startedAt ? fmt.dateTime(order.startedAt) : "Chưa bắt đầu") : ""}
           ${result ? html`
             ${kv("Kết quả Kiểm tra chất lượng", fmt.badgeOf(L.STEP_RESULT, result.qcResult))}
@@ -167,6 +171,20 @@ export default function initialize() {
         <div class="billing-row"><span class="kv-key">Thuế VAT</span><span>${fmt.money(b.vat)}</span></div>
         <div class="billing-total-row"><span class="kv-key">Tổng khách phải trả</span><span>${fmt.money(b.total)}</span></div>
         <div style="margin-top:8px;">${fmt.badgeOf(L.PAYMENT_STATUS, b.paymentStatus)}</div>`
+    );
+  }
+
+  function notesSection(t) {
+    const rows = [...(t.customerNotes || []).map((n) => ({ ...n, kind: "Cho khách" })), ...(t.internalNotes || []).map((n) => ({ ...n, kind: "Nội bộ" }))]
+      .sort((a, b) => new Date(b.at) - new Date(a.at));
+    if (!rows.length) return "";
+    return section(
+      "Ghi chú",
+      html`<div class="checklist">${rows.map((n) => html`
+        <div class="checklist-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+          <span class="cell-muted cell-muted--sm">${fmt.dateTime(n.at)} — ${n.kind} · ${L.ROLE[n.role] || n.role || ""}</span>
+          <span class="checklist-item__label">${n.text}</span>
+        </div>`)}</div>`
     );
   }
 
@@ -212,6 +230,7 @@ export default function initialize() {
           ${kv("Kênh tiếp nhận", L.CHANNEL[t.channel])}
           ${kv("Ngày hẹn trả", fmt.dateTime(t.promisedReturnAt))}
           ${kv("Triệu chứng khách hàng", t.reportedIssue, true)}
+          ${t.assignment && t.assignment.note ? kv("Ghi chú phân công", t.assignment.note, true) : ""}
         </div>
         ${work ? workSection(t, work) : ""}
         ${t.warrantyRequestCode ? section("Ảnh / video khách gửi kèm", html`<div data-ticket-media></div>`) : ""}
@@ -231,7 +250,16 @@ export default function initialize() {
             ${kv("Dấu hiệu ẩm nước", L.MOISTURE[c.moisture] || "—")}
             ${kv("Phụ kiện đi kèm", `${L.ACCESSORIES[c.accessories] || "—"}${c.accessoriesNote ? ` — ${c.accessoriesNote}` : ""}`)}
             ${kv("Tình trạng tem", t.sealCondition || "—")}
+            ${c.notes ? kv("Ghi chú khác", c.notes, true) : ""}
           </div>`)}
+        ${t.handover ? section("Bàn giao", html`
+          <div class="detail-grid">
+            ${kv("Người nhận", t.handover.receiverName)}
+            ${kv("Thời điểm", fmt.dateTime(t.handover.handedOverAt))}
+            ${kv("Tình trạng khi trả", t.handover.conditionOnReturn, true)}
+            ${t.handover.newWarrantyNote ? kv("Ghi chú bảo hành mới", t.handover.newWarrantyNote, true) : ""}
+          </div>`) : ""}
+        ${notesSection(t)}
         ${billing ? billingSection(billing) : ""}
         ${historySection(history)}`;
       renderTicketMedia(el.drawerBody.querySelector("[data-ticket-media]"), t);

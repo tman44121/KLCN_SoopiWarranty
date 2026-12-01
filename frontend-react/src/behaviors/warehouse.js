@@ -59,6 +59,7 @@ export default function initialize() {
     stockinBatch: $("[data-stockin-batch]"),
     stockinDate: $("[data-stockin-date]"),
     stockinStatus: $("[data-stockin-status]"),
+    stockinNote: $("[data-stockin-note]"),
     stockinItems: $("[data-stockin-items]"),
     stockinApprove: $("[data-stockin-approve]"),
     stockinReject: $("[data-stockin-reject]"),
@@ -418,7 +419,8 @@ export default function initialize() {
     el.stockinSupplier.textContent = state.suppliers[r.supplierId] || r.supplierId;
     el.stockinBatch.textContent = r.batchNo || "—";
     el.stockinDate.textContent = fmt.date(r.receivedOn);
-    el.stockinStatus.innerHTML = html`${fmt.badgeOf(L.STOCK_RECEIPT_STATUS, r.status)}`;
+    el.stockinStatus.innerHTML = html`${fmt.badgeOf(L.STOCK_RECEIPT_STATUS, r.status)}${r.rejectedReason ? html` <span class="cell-muted">— ${r.rejectedReason}</span>` : ""}`;
+    el.stockinNote.textContent = r.note || "—";
     el.stockinItems.innerHTML = html`${r.lines.map((l) => html`
       <tr><td class="mono">${l.sku}</td><td>${partName(l.sku)}</td><td>${l.quantity}</td><td class="mono">${l.serialBatch || "—"}</td></tr>`)}`;
     const pending = r.status === "PENDING";
@@ -581,7 +583,7 @@ export default function initialize() {
     el.transferDetailQty.textContent = t.quantity;
     el.transferDetailFrom.textContent = t.fromBin;
     el.transferDetailTo.textContent = t.toBin;
-    el.transferDetailReason.textContent = t.reason || "—";
+    el.transferDetailReason.innerHTML = html`${t.reason || "—"}${t.rejectedReason ? html`<div class="cell-muted">Lý do từ chối: ${t.rejectedReason}</div>` : ""}`;
     const pending = t.status === "PENDING";
     el.transferApprove.hidden = !pending;
     el.transferReject.hidden = !pending;

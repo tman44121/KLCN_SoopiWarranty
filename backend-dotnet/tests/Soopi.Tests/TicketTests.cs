@@ -127,6 +127,18 @@ public class TicketTests
     }
 
     [Fact]
+    public void RejectedQuotation_LeavesReasonForTechnician()
+    {
+        var ticket = Diagnosed(WarrantyClassification.OUT_OF_WARRANTY, "Rơi vỡ", "Có dấu va đập");
+        ticket.MarkQuotationPending("BG-1", Now, Technician);
+        ticket.RejectQuotation("BG-1", "  Giá pin quá cao ", Now, Dispatcher);
+        Assert.Equal(TicketStatus.DIAGNOSED, ticket.Status);
+        Assert.Null(ticket.ActiveQuotationId);
+        Assert.Equal("Yêu cầu sửa lại báo giá BG-1: Giá pin quá cao", ticket.InternalNotes[^1].Text);
+        Assert.Equal("DISPATCHER", ticket.InternalNotes[^1].Role);
+    }
+
+    [Fact]
     public void AcceptedLaborOnlyQuotation_StartsRepairDirectly()
     {
         var ticket = Diagnosed(WarrantyClassification.OUT_OF_WARRANTY, "Rơi vỡ", "Có dấu va đập");

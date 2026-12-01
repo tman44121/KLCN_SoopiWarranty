@@ -100,7 +100,7 @@ public sealed class CustomerAccountAdminService(
             if (account.Status == AccountStatus.LOCKED) throw new DomainException(ErrorCode.CUSTOMER_ACCOUNT_LOCKED);
             await LockAsync(account);
             await AuditAsync("CUSTOMER_ACCOUNT_LOCKED", "Khóa tài khoản khách", customer.Id, "Đang hoạt động",
-                "Đã khóa — Lý do: " + JavaText.Trim(reason));
+                PrincipalDirectory.LockReasonPrefix + JavaText.Trim(reason));
             return account.Id;
         });
         securityVersions.Evict(accountId);
@@ -156,7 +156,7 @@ public sealed class CustomerAccountAdminService(
         AccountPolicy.RequireCustomerAccount(account);
         if (account.Status == AccountStatus.LOCKED) return null;
         await LockAsync(account);
-        await AuditAsync("CUSTOMER_ACCOUNT_LOCKED", "Khóa tài khoản khách", customerCode, "Đang hoạt động", "Đã khóa — Lý do: " + reason);
+        await AuditAsync("CUSTOMER_ACCOUNT_LOCKED", "Khóa tài khoản khách", customerCode, "Đang hoạt động", PrincipalDirectory.LockReasonPrefix + reason);
         return account.Id;
     }
 

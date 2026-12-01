@@ -392,11 +392,14 @@ public sealed class Ticket
         TransitionTo(TicketStatus.AWAITING_CUSTOMER_CONFIRMATION, actor, null, now, "DISPATCHER");
     }
 
-    public void RejectQuotation(string quotationCode, DateTimeOffset now, AuthenticatedActor actor)
+    /// <summary>Lý do ghi vào ghi chú nội bộ để kỹ thuật viên thấy khi lập lại báo giá (phiếu đã bỏ liên kết báo giá cũ).</summary>
+    public void RejectQuotation(string quotationCode, string note, DateTimeOffset now, AuthenticatedActor actor)
     {
         RequireActiveQuotation(quotationCode, TicketStatus.AWAITING_QUOTE_APPROVAL);
         ActiveQuotationId = null;
-        TransitionTo(TicketStatus.DIAGNOSED, actor, null, now, "DISPATCHER");
+        var reason = $"Yêu cầu sửa lại báo giá {quotationCode}: {JavaText.Trim(note)}";
+        InternalNotes.Add(NewNote(reason, now, actor));
+        TransitionTo(TicketStatus.DIAGNOSED, actor, reason, now, "DISPATCHER");
     }
 
     /// <summary>T7a: báo giá có dòng linh kiện (SKU) thì chờ linh kiện; chỉ tiền công thì vào sửa ngay.</summary>
