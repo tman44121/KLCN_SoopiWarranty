@@ -832,6 +832,14 @@ export default function WarehousePage() {
                 {"—"}
               </span>
             </div>
+            <div className="detail-grid__item detail-grid__item--wide">
+              <span className="kv-key">
+                {"Ghi chú"}
+              </span>
+              <span data-stockin-note="">
+                {"—"}
+              </span>
+            </div>
           </div>
           <div className="table-scroll">
             <table className="drawer-table">

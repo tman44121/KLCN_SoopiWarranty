@@ -163,11 +163,11 @@ public sealed class QuotationReviewService(
             var ticket = await ticketViews.RequireAsync(quotation.TicketId);
             var now = clock.GetUtcNow();
             quotation.Reject(actor.EmployeeId!, note, now);
-            ticket.RejectQuotation(code, now, actor);
+            ticket.RejectQuotation(code, note, now, actor);
             await quotations.SaveAsync(quotation);
             await tickets.SaveAsync(ticket);
             await audit.RecordAsync(actor.AuditId, actor.DisplayName, actor.RoleNames, "QUOTATION_REJECTED", "Yêu cầu sửa lại báo giá", "QUOTATION", code, "PENDING", "REJECTED");
-            await notifications.ForEmployeeAsync(quotation.CreatedBy, "QUOTATION_REJECTED", $"Báo giá {code} bị từ chối duyệt.", "/technician", code);
+            await notifications.ForEmployeeAsync(quotation.CreatedBy, "QUOTATION_REJECTED", $"Báo giá {code} bị yêu cầu sửa lại: {quotation.Approval.Note}", "/technician", code);
             return QuotationView.From(quotation);
         });
     }
@@ -233,7 +233,8 @@ public sealed class CustomerDecisionService(
         await audit.RecordAsync(actor.AuditId, actor.DisplayName, actor.RoleNames, accepted ? "QUOTATION_ACCEPTED" : "QUOTATION_DECLINED",
             accepted ? "Khách đồng ý báo giá" : "Khách từ chối báo giá", "QUOTATION", code, "PENDING", decision.ToString());
         await notifications.ForEmployeeAsync(ticket.Assignment!.TechnicianId, accepted ? "QUOTATION_ACCEPTED" : "QUOTATION_DECLINED",
-            $"Khách đã {(accepted ? "đồng ý" : "từ chối")} báo giá {code}.", "/technician", code);
+            $"Khách đã {(accepted ? "đồng ý" : "từ chối")} báo giá {code}."
+                + (JavaText.IsBlank(quotation.CustomerDecision.Reason) ? "" : $" Lý do: {quotation.CustomerDecision.Reason}"), "/technician", code);
         return QuotationView.From(quotation);
     }
 

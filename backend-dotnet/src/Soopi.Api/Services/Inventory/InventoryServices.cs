@@ -215,7 +215,7 @@ public sealed class StockIssueService(
             issue.Reject(actor.EmployeeId!, reason, clock.GetUtcNow());
             await documents.SaveAsync(issue);
             await AuditAsync(actor, "STOCK_ISSUE_REJECTED", "Từ chối yêu cầu xuất kho", code, "PENDING", "REJECTED");
-            await notifications.ForEmployeeAsync(issue.TechnicianId, "STOCK_ISSUE_REJECTED", $"Yêu cầu xuất kho {code} bị từ chối.",
+            await notifications.ForEmployeeAsync(issue.TechnicianId, "STOCK_ISSUE_REJECTED", $"Yêu cầu xuất kho {code} bị từ chối: {issue.RejectedReason}",
                 "/technician#" + issue.TicketId, code);
             return IssueView.From(issue, true, await TechnicianNameAsync(issue));
         });

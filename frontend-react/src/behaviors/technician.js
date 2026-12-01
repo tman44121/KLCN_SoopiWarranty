@@ -172,6 +172,7 @@ export default function initialize() {
           ${kv("Ưu tiên", t.assignment ? L.PRIORITY[t.assignment.priority] : "—")}
           ${kv("Mức SLA", L.SLA_LEVEL[t.sla.level])}
           ${kv("Triệu chứng khách hàng", t.reportedIssue, true)}
+          ${t.assignment && t.assignment.note ? kv("Ghi chú phân công", t.assignment.note, true) : ""}
         </div>
         <hr class="section-divider" />
         <h3 class="card__title" style="margin-bottom:10px;">Thông tin bảo hành khi tiếp nhận</h3>
@@ -428,7 +429,7 @@ export default function initialize() {
         q.customerDecision.status === "ACCEPTED"
           ? "Khách hàng đã xác nhận báo giá — có thể tiếp tục sửa chữa phần ngoài bảo hành."
           : q.customerDecision.status === "DECLINED"
-            ? "Khách hàng từ chối báo giá — phiếu chuyển sang bàn giao lại thiết bị chưa sửa."
+            ? `Khách hàng từ chối báo giá — phiếu chuyển sang bàn giao lại thiết bị chưa sửa.${q.customerDecision.reason ? ` Lý do: ${q.customerDecision.reason}` : ""}`
             : "Đã phê duyệt — đang chờ khách hàng xác nhận báo giá (qua Lễ tân hoặc Cổng khách hàng).",
     }[q.approval.status];
     return card(
@@ -445,6 +446,7 @@ export default function initialize() {
         <div class="billing-row"><span>Tiền công</span><span>${fmt.money(q.laborTotal)}</span></div>
         <div class="billing-row"><span>Thuế VAT (${Number(q.vatRate)}%)</span><span>${fmt.money(q.grandTotal - q.partsTotal - q.laborTotal)}</span></div>
         <div class="billing-total-row"><span>Tổng thanh toán</span><span>${fmt.money(q.grandTotal)}</span></div>
+        ${q.approval.note ? html`<div class="detail-grid" style="margin-top:10px;">${kv("Ghi chú của điều phối", q.approval.note, true)}</div>` : ""}
         ${note ? banner(note, q.customerDecision.status === "DECLINED") : ""}`,
       html`<div style="display:flex; gap:6px;">${fmt.badgeOf(L.QUOTE_APPROVAL, q.approval.status)}${q.approval.status === "APPROVED" ? fmt.badgeOf(L.QUOTE_DECISION, q.customerDecision.status) : ""}</div>`
     );
