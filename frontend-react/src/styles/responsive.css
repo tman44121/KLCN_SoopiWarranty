@@ -508,7 +508,8 @@
   .drawer-table--inputs select,
   .item-row input,
   .item-row select,
-  .item-row__remove {
+  .item-row__remove,
+  .search-select__list li {
     min-height: 44px;
   }
 }
