@@ -2307,6 +2307,56 @@ video.request-media-frame {
   width: 100%;
 }
 
+/* Ô tìm linh kiện chiếm cả dòng để đọc được đủ "SKU — tên". */
+.item-row .search-select {
+  grid-column: 1 / -1;
+}
+
+/* Ô gõ nằm trong khung bọc nên không còn được .form-field (flex cột) kéo giãn — tự chiếm hết bề ngang. */
+.search-select input {
+  width: 100%;
+}
+
+/* Danh sách gợi ý của ô tìm (ui.js searchSelect): popover ở top layer, JS đặt left/top/width theo ô gõ. */
+.search-select__list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 280px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface-card);
+  border: 1px solid var(--border-universal);
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-flyout);
+  font-size: var(--text-body-size);
+  color: var(--text-strong);
+}
+
+.search-select__list li {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.search-select__list li:hover,
+.search-select__list li[aria-selected="true"] {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-on-tint);
+}
+
+.search-select__list .search-select__empty {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.search-select__list .search-select__empty:hover {
+  background: none;
+  color: var(--text-muted);
+}
+
 .item-row select:focus,
 .item-row input:focus {
   border-color: var(--color-primary);

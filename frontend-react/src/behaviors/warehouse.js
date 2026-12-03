@@ -342,7 +342,7 @@ export default function initialize() {
 
   function renderCreateItems() {
     el.createItems.innerHTML = html`${state.createItems.map((item, i) => html`
-      <div class="item-row" style="grid-template-columns: minmax(0,1.4fr) 70px 110px minmax(0,1fr) 28px;" data-create-item="${i}">
+      <div class="item-row" style="grid-template-columns: 70px 110px minmax(0,1fr) 28px;" data-create-item="${i}">
         <select data-item="sku" aria-label="Chọn linh kiện">
           <option value="">— Chọn linh kiện —</option>
           ${state.parts.map((p) => html`<option value="${p.sku}" ${p.sku === item.sku ? html`selected` : ""}>${p.sku} — ${p.name}</option>`)}
@@ -354,6 +354,7 @@ export default function initialize() {
       </div>`)}`;
     el.createItems.querySelectorAll("[data-create-item]").forEach((row) => {
       const item = state.createItems[Number(row.getAttribute("data-create-item"))];
+      ui.searchSelect(row.querySelector('[data-item="sku"]'));
       row.querySelectorAll("[data-item]").forEach((input) => {
         input.addEventListener("input", () => {
           item[input.getAttribute("data-item")] = input.hasAttribute("data-money") && input.value !== "" ? fmt.moneyValue(input) : input.value;
@@ -540,6 +541,7 @@ export default function initialize() {
   function openCreateTransfer() {
     ui.fillSelect(el.transferSku, state.parts.map((p) => ({ value: p.sku, label: `${p.sku} — ${p.name}` })));
     el.transferSku.value = "";
+    ui.searchSelect(el.transferSku);
     el.transferInfo.hidden = true;
     el.transferQty.value = "";
     el.transferToBin.value = "";

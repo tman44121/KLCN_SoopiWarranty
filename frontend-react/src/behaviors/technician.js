@@ -698,6 +698,7 @@ export default function initialize() {
     };
     form.querySelectorAll("[data-quote-line]").forEach((row) => {
       const line = d.lines[Number(row.getAttribute("data-quote-line"))];
+      ui.searchSelect(row.querySelector('[data-q="sku"]'), "Gõ SKU/tên — để trống nếu đặt riêng");
       row.querySelectorAll("[data-q]").forEach((input) => {
         input.addEventListener("input", () => {
           // Ô tiền lưu số (rỗng giữ "" = chưa nhập), ô khác lưu chuỗi.
@@ -708,11 +709,13 @@ export default function initialize() {
       row.querySelector('[data-q="sku"]').addEventListener("change", (e) => {
         const part = state.parts.find((p) => p.sku === e.target.value);
         line.sku = e.target.value;
-        if (part) {
-          line.description = line.description || part.name;
-          line.unitPrice = line.unitPrice || Number(part.servicePrice);
-        }
-        renderDetail();
+        if (!part) return;
+        line.description = line.description || part.name;
+        line.unitPrice = line.unitPrice || Number(part.servicePrice);
+        // Cập nhật tại chỗ, không vẽ lại cả form: vẽ lại sẽ làm mất focus ở ô người dùng vừa bấm sang.
+        row.querySelector('[data-q="description"]').value = line.description;
+        row.querySelector('[data-q="unitPrice"]').value = fmt.moneyText(line.unitPrice);
+        refreshTotal();
       });
     });
     form.querySelectorAll("[data-remove-line]").forEach((btn) => {
@@ -862,6 +865,7 @@ export default function initialize() {
     try {
       state.parts = await api.inventory.parts({ category: t.device.categoryCode });
       ui.fillSelect(el.partSelect, state.parts.map((p) => ({ value: p.sku, label: `${p.sku} — ${p.name}` })));
+      ui.searchSelect(el.partSelect);
     } catch (error) {
       ui.showError(error);
     }

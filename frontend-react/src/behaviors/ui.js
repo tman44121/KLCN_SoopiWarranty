@@ -304,6 +304,127 @@ export default function initialize() {
       first + options.map((o) => window.html`<option value="${o.value}">${o.label}</option>`).join("");
   }
 
+  /**
+   * Ô gõ tìm thay cho <select> dài: gõ tới đâu danh sách lọc tới đó (không dấu, nhiều từ rời đều được).
+   * Select ẩn vẫn giữ giá trị thật và nhận input/change như khi chọn trực tiếp. Gọi lại sau mỗi lần nạp option.
+   */
+  let searchSeq = 0;
+  const fold = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+  function searchSelect(select, placeholder = "Gõ SKU hoặc tên linh kiện…") {
+    const box = select.previousElementSibling?.classList.contains("search-select")
+      ? select.previousElementSibling
+      : buildSearchSelect(select, placeholder);
+    box.firstElementChild.value = select.value ? select.selectedOptions[0].text : "";
+  }
+
+  function buildSearchSelect(select, placeholder) {
+    const id = `search-select-${++searchSeq}`;
+    const box = document.createElement("div");
+    box.className = "search-select";
+    box.innerHTML = window.html`<input type="search" autocomplete="off" role="combobox" aria-autocomplete="list"
+      aria-expanded="false" aria-controls="${id}" placeholder="${placeholder}"
+      aria-label="${select.getAttribute("aria-label") || "Tìm linh kiện"}" /><ul id="${id}" class="search-select__list" role="listbox" popover="manual"></ul>`;
+    const [input, list] = box.children;
+    if (select.id) {
+      input.id = `${select.id}-search`;
+      document.querySelector(`label[for="${select.id}"]`)?.setAttribute("for", input.id);
+    }
+    select.before(box);
+    select.hidden = true;
+
+    let hits = [];
+    let active = -1;
+    const isOpen = () => list.matches(":popover-open");
+    const matches = (query) => {
+      const words = fold(query).split(/\s+/).filter(Boolean);
+      return [...select.options].filter((o) => o.value && words.every((w) => fold(o.text).includes(w)));
+    };
+    // Danh sách nằm ở top layer (popover) nên không bị khung cuộn của bảng/drawer cắt; bám theo ô khi cuộn.
+    // Ô hẹp (bảng báo giá trên điện thoại) vẫn có danh sách đủ rộng; sát đáy màn hình thì mở lên trên.
+    const place = () => {
+      const r = input.getBoundingClientRect();
+      const width = Math.min(Math.max(r.width, 280), innerWidth - 16);
+      const below = r.bottom + 4 + list.offsetHeight <= innerHeight || r.top < list.offsetHeight + 4;
+      Object.assign(list.style, {
+        width: `${width}px`,
+        left: `${Math.max(8, Math.min(r.left, innerWidth - width - 8))}px`,
+        top: `${below ? r.bottom + 4 : r.top - 4 - list.offsetHeight}px`,
+      });
+    };
+    const mark = () => {
+      [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+      if (active < 0) return input.removeAttribute("aria-activedescendant");
+      input.setAttribute("aria-activedescendant", `${id}-${active}`);
+      list.children[active].scrollIntoView({ block: "nearest" });
+      return undefined;
+    };
+    const open = (query) => {
+      hits = matches(query);
+      active = query.trim() ? 0 : hits.findIndex((o) => o.value === select.value);
+      list.innerHTML = hits.length
+        ? hits.map((o, i) => window.html`<li id="${id}-${i}" role="option" data-i="${i}">${o.text}</li>`).join("")
+        : window.html`<li class="search-select__empty">Không tìm thấy linh kiện phù hợp</li>`;
+      if (!hits.length) active = -1;
+      if (!isOpen()) {
+        list.showPopover();
+        window.addEventListener("scroll", place, true);
+        window.addEventListener("resize", place);
+      }
+      place();
+      mark();
+      input.setAttribute("aria-expanded", "true");
+    };
+    const close = () => {
+      if (isOpen()) list.hidePopover();
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    };
+    const commit = (option) => {
+      close();
+      const value = option ? option.value : "";
+      input.value = option ? option.text : "";
+      if (select.value === value) return;
+      select.value = value;
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    input.addEventListener("focus", () => {
+      input.select();
+      open("");
+    });
+    input.addEventListener("input", () => open(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!isOpen()) return open(input.value);
+        if (hits.length) active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+        mark();
+      } else if (e.key === "Enter" && isOpen()) {
+        e.preventDefault();
+        if (active >= 0) commit(hits[active]);
+      } else if (e.key === "Escape" && isOpen()) {
+        e.stopPropagation(); // chỉ đóng danh sách, không đóng drawer
+        close();
+      }
+      return undefined;
+    });
+    // Rời ô: xoá trắng = bỏ chọn; chữ gõ trùng đúng một linh kiện thì chọn nó; còn lại giữ linh kiện đang chọn.
+    input.addEventListener("blur", () => {
+      if (!input.value.trim()) return commit(null);
+      const found = matches(input.value);
+      return commit(found.length === 1 ? found[0] : select.selectedOptions[0]?.value ? select.selectedOptions[0] : null);
+    });
+    list.addEventListener("pointerdown", (e) => e.preventDefault()); // giữ focus ở ô gõ khi bấm vào danh sách
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("[data-i]");
+      if (li) commit(hits[Number(li.dataset.i)]);
+    });
+    return box;
+  }
+
   /** Bố cục danh sách + chi tiết xếp chồng dưới 1024px: chọn phiếu thì cuộn tới phần chi tiết. */
   function revealDetail(element) {
     if (!element || !window.matchMedia("(max-width: 1023px)").matches) return;
@@ -323,6 +444,7 @@ export default function initialize() {
     showTemporaryPassword,
     printElement,
     fillSelect,
+    searchSelect,
     scrollBehavior,
     revealDetail,
   };
