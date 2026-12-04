@@ -828,51 +828,74 @@ class _RealCreateRequestScreenState extends State<RealCreateRequestScreen> {
     ),
   );
 
+  // Thoát về màn đã mở form (Trang chủ, Thiết bị, Yêu cầu); mở thẳng bằng link thì về Trang chủ.
+  void _exitSuccess() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.home);
+    }
+  }
+
   Widget _success() => Scaffold(
+    backgroundColor: AppColors.background,
     body: SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.success,
-                size: 68,
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'Đã tạo yêu cầu',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Mã yêu cầu do hệ thống cấp: $_submittedCode',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 17,
-                  color: AppColors.primaryBlue,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Yêu cầu đã được ghi nhận trực tuyến. Trung tâm chưa xác nhận đã nhận thiết bị.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => context.go(
-                  '${AppRoutes.requests}/${Uri.encodeComponent(_submittedCode!)}',
-                ),
-                child: const Text('XEM CHI TIẾT YÊU CẦU'),
-              ),
-              TextButton(
-                onPressed: () => context.go(AppRoutes.requests),
-                child: const Text('XEM DANH SÁCH'),
-              ),
-            ],
+      child: Column(
+        children: [
+          const WarrantSafeAppBar(),
+          WarrantSafeTitleRow(
+            title: 'Gửi yêu cầu bảo hành / sửa chữa',
+            onBackTap: _exitSuccess,
           ),
+          Expanded(child: _successBody()),
+        ],
+      ),
+    ),
+  );
+
+  Widget _successBody() => Center(
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.success,
+              size: 68,
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Đã tạo yêu cầu',
+              style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Mã yêu cầu do hệ thống cấp: $_submittedCode',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                color: AppColors.primaryBlue,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Yêu cầu đã được ghi nhận trực tuyến. Trung tâm chưa xác nhận đã nhận thiết bị.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => context.go(
+                '${AppRoutes.requests}/${Uri.encodeComponent(_submittedCode!)}',
+              ),
+              child: const Text('XEM CHI TIẾT YÊU CẦU'),
+            ),
+            TextButton(
+              onPressed: () => context.go(AppRoutes.requests),
+              child: const Text('XEM DANH SÁCH'),
+            ),
+          ],
         ),
       ),
     ),
